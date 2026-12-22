@@ -3,6 +3,7 @@ from typing import List
 from cli_parser import CLIParser
 from degree import BANDS, Degree
 from module import Module
+from predictions import forecast
 from module_calculator import ModuleCalculator
 
 if __name__ == "__main__":
@@ -24,7 +25,11 @@ if __name__ == "__main__":
 
     parser.add_command("list", description="List all modules")
 
-    parser.parse()
+    parser.add_command("predict", description="Forecast with MODULE=GRADE entries (predict --help)")
+    if parser.args[:1] == ["predict"]:
+        parser.set_command()
+    else:
+        parser.parse()
 
     if parser.command == "help":
         print(parser)
@@ -33,15 +38,22 @@ if __name__ == "__main__":
     year3 = Path("data/year3.csv")
     FILENAME = str(year3) if year3.exists() else "data/scores.csv"
     modules = Module.from_csv(FILENAME)
+    predicted = set()
+    forecast_target = None
+    if parser.command == "predict":
+        modules, predicted, forecast_target = forecast(modules, FILENAME, parser.args)
     degree = Degree(Module.from_csv("data/scores.csv"), modules) if year3.exists() else None
-    if parser.command == "list":
+    if parser.command in ("list", "predict") and forecast_target is None:
         calculator = ModuleCalculator(modules, target=0)
         if degree:
             if degree.year2 is not None:
                 print(f"Year 2: {degree.year2:.2f}% (33.3% of degree)")
             print(f"Year 3: {calculator.total_credits} credits (66.7% of degree)")
         for module in sorted(modules, key=lambda m: m.name):
-            print(f"{module} | {100 * module.credits / calculator.total_credits:.2f}% of year")
+            label = "[Predicted] " if module.name in predicted else ""
+            print(f"{label}{module} | {100 * module.credits / calculator.total_credits:.2f}% of year")
+            if module.name in predicted:
+                continue
             if any(t.grade is not None for t in module.tests):
                 print(f"Grades: {', '.join(map(str, module.tests))}")
 
@@ -108,7 +120,7 @@ if __name__ == "__main__":
             Module.save_to_csv(modules, FILENAME)
 
         else:
-            target = float(parser.get_option("target"))
+            target = forecast_target if forecast_target is not None else float(parser.get_option("target"))
             if degree:
                 degree.show_target(target)
             else:

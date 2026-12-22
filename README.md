@@ -67,6 +67,19 @@ mark-calculator --target=70
 
 The calculator uses [Sheffield’s standard bachelor’s rules](https://sheffield.ac.uk/media/20131/download#page=38). Year 2 contributes 33.3% and Year 3 contributes 66.7%. A borderline uplift requires at least half of all contributing credits at the higher threshold. Only completed modules count towards that threshold. Check programme-specific award requirements separately.
 
+## Predicted marks
+
+```bash
+mark-calculator predict COM3610=80 MGT388=75
+mark-calculator predict --target=70
+mark-calculator predict --clear COM3610
+mark-calculator predict --clear-all
+```
+
+Use a module code or quote the full name, for example `mark-calculator predict "My module=72"`. Each prediction is a final module percentage. Repeat a code to update it. Run `mark-calculator predict` to see the saved forecast, including the effect on borderline credits.
+
+Predictions live beside the active CSV in a separate `.predictions.json` file. Ordinary `list` and `--target` commands use recorded marks only. A completed module always uses its actual result. For a partly graded module, the prediction must still be possible given the marks already earned.
+
 ## Install
 
 If you have python installed, you do not need to install anything, just ensure you are using python 3.13.x otherwise there may be unintended side effects.
