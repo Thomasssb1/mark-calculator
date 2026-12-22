@@ -4,3 +4,4 @@ __pycache__/
 *.pyd
 .git
 .gitignore
+data/*.predictions.*

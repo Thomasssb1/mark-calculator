@@ -20,7 +20,7 @@ class DegreeTests(unittest.TestCase):
     def cli(self, *args):
         return subprocess.check_output(
             [sys.executable, "-B", Path(__file__).with_name("main.py").resolve(), *args],
-            cwd=self.root, text=True,
+            cwd=self.root, text=True, stderr=subprocess.STDOUT,
         )
 
     def test_ungraded_year_preserves_previous_average(self):
@@ -102,3 +102,37 @@ class DegreeTests(unittest.TestCase):
             (self.data / filename).write_text("name,credits,grade,weight\n")
             self.assertIn("Estimated class: pending", self.cli("list"))
         self.assertIn("Complete Year 2", self.cli("--target=60"))
+
+    def test_forecast_persists_without_changing_actual_marks_or_targets(self):
+        originals = {p: p.read_bytes() for p in self.data.glob("*.csv")}
+        actual = self.cli("list")
+        target = self.cli("--target=70")
+        output = self.cli("predict", "com3610=90", "Other=60")
+        self.assertIn("[Predicted] COM3610 Dissertation", output)
+        self.assertIn("Year 3 average so far: 70.00%", output)
+        self.assertIn("Estimated class: 2:1", self.cli("predict"))
+        self.assertIn("No credits remaining", self.cli("predict", "--target=70"))
+        self.assertEqual(actual, self.cli("list"))
+        self.assertEqual(target, self.cli("--target=70"))
+        self.assertEqual(originals, {p: p.read_bytes() for p in originals})
+
+    def test_update_remove_and_clear_predictions(self):
+        self.cli("predict", "COM3610 Dissertation=0", "Other=70")
+        self.cli("predict", "COM3610=80")
+        output = self.cli("predict", "--clear", "Other", "--target=70")
+        self.assertIn("40/120 credits", output)
+        self.assertIn("Predicted: COM3610 Dissertation 80%", output)
+        self.cli("predict", "--clear-all")
+        self.assertIn("No active predictions", self.cli("predict"))
+
+    def test_partial_marks_constrain_forecast_and_completed_marks_override_it(self):
+        self.cli("add", "--name=COM3610", "--credits=40", "--grades=80", "--weights=0.5,0.5")
+        self.cli("predict", "COM3610=90")
+        for invalid in ["COM3610=91", "Other=-1", "Other=nan", "Unknown=75", "Other=abc"]:
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.cli("predict", "COM3610=70", invalid)
+        self.assertIn("Predicted: COM3610 Dissertation 90%", self.cli("predict"))
+        self.cli("add", "--name=COM3610", "--credits=40", "--grades=55")
+        self.assertIn("Year 3 average so far: 55.00%", self.cli("predict"))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.cli("predict", "COM3610=90")
