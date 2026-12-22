@@ -54,6 +54,19 @@ mark-calculator list
 
 For all commands and flags, run `--help`
 
+## Sheffield degree classification
+
+Keep completed Year 2 marks in `data/scores.csv`. To enable degree calculations, create `data/year3.csv` alongside it with the header `name,credits,grade,weight`. For Docker, create the file in the mounted data volume. Once it exists, `add` and `remove` edit Year 3. Enter all modules, including ungraded ones, so the credit totals are correct.
+
+```bash
+mark-calculator list
+mark-calculator --target=70
+```
+
+`list` shows qualifying credits and estimates the classification once both years are complete. The target command compares the exact goal with the standard and borderline routes to a First. Use `--target=60` for a 2:1.
+
+The calculator uses [Sheffield’s standard bachelor’s rules](https://sheffield.ac.uk/media/20131/download#page=38). Year 2 contributes 33.3% and Year 3 contributes 66.7%. A borderline uplift requires at least half of all contributing credits at the higher threshold. Only completed modules count towards that threshold. Check programme-specific award requirements separately.
+
 ## Install
 
 If you have python installed, you do not need to install anything, just ensure you are using python 3.13.x otherwise there may be unintended side effects.
