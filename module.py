@@ -16,6 +16,8 @@ class Module:
     ):
         self.name = name
         self.credits = credits
+        if not weights and len(grades or []) <= 1:
+            weights = [1.0]
         self.tests = [
             Test(f"{name}-test-{i}", grade, weight)
             for i, (weight, grade) in enumerate(
@@ -47,7 +49,7 @@ class Module:
                             name,
                             int(credits),
                             grades,
-                            CLIParser.convert_to_list(weights, List[float]),
+                            None if weights == "Not weighted" else CLIParser.convert_to_list(weights, List[float]),
                         )
                     )
                 except ValueError:
@@ -103,7 +105,7 @@ class Module:
         return (grade - contribution) / remaining_weight
 
     def __str__(self):
-        return f"{self.name} ({self.credits} credits) - {f'{self.calculate_overall_grade():.2f}%' if len(self.tests) > 0 else 'Not graded'}"
+        return f"{self.name} ({self.credits} credits) - {f'{self.calculate_overall_grade():.2f}%' if any(t.grade is not None for t in self.tests) else 'Not graded'}"
 
     def __eq__(self, other):
         if not isinstance(other, Module):
